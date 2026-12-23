@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Run dashboard</title>
+<meta name="description" content="Climbs, heart rate for the pace and weekly load, read live from your own Suunto account.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://mcp.suunto.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#123a2e">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101513);--ink:light-dark(#17201c,#ecf1ee);--soft:light-dark(#5b6761,#a0ada6);--line:light-dark(#dfe5e1,#2c3531);--now:light-dark(#d9541a,#f47230);--past:light-dark(#8d9a94,#74827b);--other:light-dark(#b9c4be,#46534d);--panel:light-dark(#f1f5f2,#18201c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700;max-width:36ch}h2{font-size:28px;font-weight:700}
+p{margin:6px 0 0;max-width:68ch}.soft{color:var(--soft)}
+.acts{display:flex;gap:10px}#join{margin-top:24px}#join button{background:#f47230;border-color:#f47230;color:#1c0d04;font-weight:600;padding:0 22px}#join p{margin-top:12px}footer{font-size:14px;color:var(--soft)}
+.hero{background:#123a2e;color:#f3f7f4;--soft:#b3c9bf;--line:#2d5647}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:20px}
+label{font-size:14px;color:var(--soft);flex:1 1 260px;max-width:420px}
+select,button{font:500 16px Barlow,sans-serif;min-height:44px;border-radius:6px;border:1px solid #5c8473;background:#0d2c23;color:#f3f7f4;padding:0 12px}
+select{display:block;width:100%;margin-top:4px}button{cursor:pointer}button:disabled{opacity:.6}
+.plain button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 8px;padding:0}.facts div{display:flex;flex-direction:column-reverse}
+.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font:700 30px/1.1 "Barlow Condensed",sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:8px 0}.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px}
+svg{display:block;width:100%;overflow:visible}svg text{font:13px Barlow,sans-serif;fill:var(--soft)}svg text.b{fill:var(--ink);font-weight:600}.hero svg text.b{fill:#f3f7f4}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px}@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.chart{position:relative;margin-top:14px}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 10px;font-size:14px;line-height:1.35;white-space:pre;z-index:2;top:0;left:0}
+.hero .tip{background:#f3f7f4;color:#123a2e}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:14px;font-variant-numeric:tabular-nums}
+th{font-weight:500;font-size:14px;color:var(--soft);text-align:right}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left;padding-left:0}
+td i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+.bars div{display:grid;grid-template-columns:5.5em 1fr 7.5em;gap:10px;align-items:center;margin:9px 0;font-size:15px}.bars span{height:18px;background:var(--panel);display:block}.bars b{display:block;height:100%;background:var(--now);border-radius:0 4px 4px 0}
+.bars em{font-style:normal;color:var(--soft);font-size:14px}
+ul{list-style:none;margin:14px 0 0;padding:0}li{padding:12px 0;border-bottom:1px solid var(--line);max-width:80ch}li b{display:block}
+.alt{background:var(--panel)}.alt .bars span{background:var(--bg)}
+details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
+#msg:empty{display:none}#msg{background:#f2c14e;color:#241a00;padding:12px max(5vw,16px)}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="msg" role="status"></div>
+<main>
+<section class="band hero"><div class="in">
+ <div class="top" id="top" hidden><label for="run">Run<select id="run" disabled><option>Loading runs…</option></select></label><div class="acts" id="acts" hidden><button id="refresh" type="button">Refresh</button><button id="leave" type="button">Disconnect</button></div></div>
+ <h1 id="title">Every climb, and what it cost you</h1><p class="soft" id="sub">See your Suunto runs as climbs and descents, check your heart rate for the pace against similar runs, and spot bad data.</p>
+ <div id="join" hidden><button id="connect" type="button">Connect Suunto</button><p class="soft">You sign in on Suunto's own page, so this app never sees your password. It only reads data, and your runs stay in this browser.</p></div>
+ <dl class="facts" id="facts"></dl>
+ <div class="key" id="hkey" hidden><span><i style="background:#f47230"></i>Climb</span><span><i style="background:#338ced"></i>Descent</span><span><i style="background:#fff;height:4px;vertical-align:middle"></i>Walked</span></div>
+ <div class="chart" id="profile"></div>
+</div></section>
+<div id="rest" hidden>
+<section class="band"><div class="in"><h2>Climbs and descents</h2>
+ <p class="soft">Sections with at least 25 m of height change and an average grade of 2.5% or more.</p>
+ <div class="scroll" id="hills"></div>
+ <details><summary>What the columns mean</summary><p>Vertical speed includes stops. Adjusted pace is the flat pace with the same estimated energy cost (Minetti model); it tends to be unreliable on steep descents and while walking. Metres per beat is adjusted distance covered per heartbeat, so higher is more efficient.</p></details>
+</div></section>
+<section class="band alt"><div class="in two">
+ <div><h2>Heart rate for the pace</h2><p class="soft" id="cmpText">Waiting for the run.</p>
+  <div class="key"><span><i style="background:var(--now);border-radius:50%;width:10px"></i>This run</span><span><i style="background:var(--past);border-radius:50%;width:10px"></i>Similar earlier runs</span></div>
+  <div class="chart" id="scatter"></div><div id="cmpTable"></div></div>
+ <div><h2>Running or walking uphill</h2><p class="soft" id="walkText">Waiting for the run.</p><div class="bars" id="walk" style="margin-top:14px"></div></div>
+</div></section>
+<section class="band"><div class="in"><h2>Weekly load, last 12 weeks</h2><p class="soft" id="weekText"></p>
+ <div class="key"><span><i style="background:var(--now)"></i>Running</span><span><i style="background:var(--other)"></i>Hiking and other</span></div>
+ <div class="chart" id="weeks"></div><details><summary>Show as a table</summary><div class="scroll" id="weekTable"></div></details>
+</div></section>
+<section class="band alt"><div class="in"><h2>Data warnings</h2><p class="soft">Problems that would distort the numbers above. Flagged runs are left out of the comparisons.</p>
+ <ul id="warn"><li>Checking…</li></ul><p class="soft" id="stamp" style="margin-top:20px;font-size:14px"></p></div></section>
+</div>
+</main>
+<footer class="band soft"><div class="in">Independent project, not made or endorsed by Suunto. Figures are estimates, not medical or coaching advice.</div></footer>
+<script src="analysis.js"></script><script src="suunto.js"></script><script src="app.js"></script></body></html>
